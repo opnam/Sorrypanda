@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>For My Shreyuuu — 3D ASCII Sorry Rose & Love Tulip</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for English Serif + Multilingual Scripts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Gurmukhi:wght@600;700&family=Noto+Sans+JP:wght@600;700&family=Noto+Sans+KR:wght@600;700&family=Noto+Sans:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 42%, #29091c 0%, #110513 55%, #050207 100%);
+            font-family: 'Inter', 'Noto Sans', sans-serif;
+            color: #ffe4e6;
+            user-select: none;
+        }
+
+        .font-serif-romantic {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        #bg-glow {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            background:
+                radial-gradient(circle at 50% 46%, rgba(244, 63, 94, 0.16) 0%, transparent 56%),
+                radial-gradient(circle at 18% 82%, rgba(168, 85, 247, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 82% 18%, rgba(251, 113, 133, 0.1) 0%, transparent 45%);
+            transition: background 1.1s ease;
+        }
+
+        #bg-glow.tulip-theme {
+            background:
+                radial-gradient(circle at 50% 46%, rgba(244, 114, 182, 0.18) 0%, transparent 56%),
+                radial-gradient(circle at 20% 80%, rgba(251, 191, 36, 0.09) 0%, transparent 45%),
+                radial-gradient(circle at 80% 20%, rgba(192, 132, 252, 0.12) 0%, transparent 45%);
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        .glass {
+            background: rgba(20, 8, 20, 0.68);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 228, 230, 0.18);
+            box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-btn {
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-btn:hover {
+            background: rgba(255, 228, 230, 0.14);
+            border-color: rgba(255, 228, 230, 0.34);
+            transform: translateY(-1px);
+        }
+
+        .tab-active-rose {
+            background: linear-gradient(135deg, rgba(225, 29, 72, 0.9), rgba(159, 18, 57, 0.85));
+            border-color: rgba(253, 164, 175, 0.78);
+            box-shadow: 0 0 22px rgba(225, 29, 72, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            color: #fff1f2;
+        }
+
+        .tab-active-tulip {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.88), rgba(168, 85, 247, 0.82));
+            border-color: rgba(245, 208, 254, 0.78);
+            box-shadow: 0 0 22px rgba(236, 72, 153, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            color: #fdf4ff;
+        }
+
+        /* Timed 5-Second Popup */
+        #timed-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.92);
+            width: calc(100vw - 32px);
+            max-width: 440px;
+            z-index: 40;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #timed-popup.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        .popup-progress-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 14px;
+        }
+
+        .popup-progress-bar {
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #fb7185, #f472b6, #fde68a);
+            transform-origin: left center;
+            transform: scaleX(1);
+        }
+
+        .popup-progress-bar.animating {
+            transition: transform 5s linear;
+            transform: scaleX(0);
+        }
+
+        /* Mobile-Safe Bottom Dock */
+        .controls-dock-wrap {
+            position: fixed;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100vw - 20px);
+            max-width: 560px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        .controls-dock {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 24px;
+            pointer-events: auto;
+        }
+
+        /* All-in-One Note Modal */
+        #note-modal {
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        #note-modal.modal-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #note-modal .modal-card {
+            width: calc(100vw - 24px);
+            max-width: 500px;
+            max-height: 82dvh;
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        }
+        #note-modal.modal-hidden .modal-card {
+            transform: translateY(22px) scale(0.96);
+            opacity: 0;
+        }
+
+        .note-scroll {
+            -webkit-overflow-scrolling: touch;
+        }
+        .note-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .note-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 999px;
+        }
+        .note-scroll::-webkit-scrollbar-thumb {
+            background: rgba(253, 164, 175, 0.45);
+            border-radius: 999px;
+        }
+
+        @media (max-width: 420px) {
+            .controls-dock button {
+                padding: 8px 11px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body class="relative w-full h-full">
+
+    <!-- Soft Ambient Glow -->
+    <div id="bg-glow"></div>
+
+    <!-- Three.js WebGL Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Top Header -->
+    <header class="fixed top-0 left-0 right-0 z-10 flex items-start justify-between gap-2 p-3 sm:p-6 pointer-events-none"
+            style="padding-top: max(12px, env(safe-area-inset-top));">
+        <div class="pointer-events-auto min-w-0">
+            <h1 id="flower-title" class="font-serif-romantic text-xl sm:text-4xl font-bold tracking-wide text-rose-100 drop-shadow-[0_2px_14px_rgba(244,63,94,0.45)] transition-all duration-500 leading-tight">
+                The Sorry Rose
+            </h1>
+        </div>
+
+        <button id="reset-view-btn" title="Reset Camera View"
+            class="glass glass-btn pointer-events-auto shrink-0 rounded-full px-3 py-2 text-xs sm:text-sm text-rose-100/95 flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden sm:inline">Reset</span>
+        </button>
+    </header>
+
+    <!-- 5-Second Timed Glassmorphic Popup (Tap to dismiss) -->
+    <div id="timed-popup" role="dialog" aria-live="polite" class="cursor-pointer">
+        <div class="glass rounded-3xl p-5 sm:p-6 text-center border border-rose-200/30 shadow-[0_18px_50px_rgba(0,0,0,0.65)]">
+            <p id="popup-badge" class="text-[10px] uppercase tracking-[0.2em] text-rose-300/85 mb-2">
+                For My Shreyuuu
+            </p>
+            <p id="popup-message" class="font-serif-romantic text-xl sm:text-2xl font-semibold text-rose-50 leading-snug">
+                sorrrryyy shreyuuuu really sorry in different languages 😭
+            </p>
+            <div class="popup-progress-track">
+                <div id="popup-progress-bar" class="popup-progress-bar"></div>
+            </div>
+            <p class="text-[10px] text-rose-200/55 mt-2 tracking-wide">
+                Tap to close
+            </p>
+        </div>
+    </div>
+
+    <!-- Bottom Controls Dock (Mobile-Safe) -->
+    <footer class="controls-dock-wrap">
+        <p class="text-[10px] sm:text-xs tracking-widest uppercase text-rose-200/65 pointer-events-none text-center">
+            Drag to orbit &bull; Pinch / scroll to zoom into ASCII text
+        </p>
+
+        <div class="glass controls-dock">
+            <!-- Flower 1: Sorry Rose -->
+            <button id="btn-rose"
+                class="glass-btn tab-active-rose rounded-full px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                <span>🌹</span>
+                <span>Sorry Rose</span>
+            </button>
+
+            <!-- Flower 2: I Love You Tulip -->
+            <button id="btn-tulip"
+                class="glass-btn rounded-full px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-medium text-rose-100/85 border border-transparent flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                <span>🌷</span>
+                <span>I Love You Tulip</span>
+            </button>
+
+            <!-- All-in-One Note Button -->
+            <button id="btn-open-note"
+                class="glass-btn rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-rose-100 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <span>Open Note</span>
+            </button>
+
+            <!-- Play / Pause Rotation -->
+            <button id="toggle-rotate-btn" title="Play / Pause Rotation"
+                class="glass-btn rounded-full px-3 py-2 text-xs sm:text-sm text-rose-100/90 flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                <svg id="icon-pause" class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6" />
+                </svg>
+                <svg id="icon-play" class="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 5v14l11-7z" />
+                </svg>
+                <span id="rotate-label" class="hidden sm:inline">Pause</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Single All-in-One Note Modal -->
+    <div id="note-modal" class="modal-hidden fixed inset-0 z-30 flex items-center justify-center p-3 bg-black/70 backdrop-blur-sm">
+        <div class="modal-card glass relative rounded-3xl p-5 sm:p-7 flex flex-col border border-rose-200/25">
+            <button id="btn-close-note" aria-label="Close Note"
+                class="absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center text-rose-200/80 hover:text-white hover:bg-white/10 transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div class="pr-9 mb-3 shrink-0">
+                <p class="text-[11px] uppercase tracking-[0.2em] text-rose-300/85 mb-1">
+                    All-In-One Note For You
+                </p>
+                <h2 class="font-serif-romantic text-2xl sm:text-3xl font-bold text-rose-50">
+                    For My Shreyuuu ❤️
+                </h2>
+            </div>
+
+            <div class="note-scroll overflow-y-auto pr-1 text-rose-50/95 text-sm sm:text-[15px] leading-relaxed whitespace-pre-line max-h-[56dvh]">Sorrrryyy yaaar ase to mat jaya krooo mujhee sach mein nhi ptaaa mene kyaa kraaa 😭😭 butt reallyyy sorrryyyy yaar ase to na jaya krooo bhaiii phele bhi bola th mene 😭😭😭
+Reallyyyt sorrrryyy babuuu 😭😭😭 jo bhii kra mene sorrryyyyyyyyy 😭 insaan ho gltia hojatiiii ab flowers bhijwa to skta nhi to ase hi lelo 1 sorryy flowers jismein alag alag language mein sorry or 1 i love youu flower 🥰
+And again sorrryyy 😭😭 and h jab padh rheee hoo too pls raat mein 1 baar msg jarur bhejdena iske barein mein or kuch baat krni orrr pta bhi lag jaye ki gussa nhiii 😭 or charge krke rkhna phn 😔
+
+Againn sorryyyyyyyy myyyyy pandaaa😭😭❤️❤️ realllyyyy sorryyyyyyyy sorryyyyyyyyyyyyyyyyyyyyyyyyyyy shreyuuuuuuuuuu motuuuuuuuu 😭</div>
+
+            <div class="mt-4 pt-3 border-t border-rose-200/15 flex items-center justify-between text-xs text-rose-200/70 shrink-0">
+                <span>Always yours &lt;3</span>
+                <button id="btn-close-note-footer" class="glass-btn px-4 py-1.5 rounded-full text-rose-100 text-xs cursor-pointer">
+                    Close Note
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+         * 1. TIMED 5-SECOND POPUPS
+         * ========================================================================= */
+        const popupEl = document.getElementById('timed-popup');
+        const popupMsg = document.getElementById('popup-message');
+        const popupBadge = document.getElementById('popup-badge');
+        const popupBar = document.getElementById('popup-progress-bar');
+        let popupTimeoutId = null;
+
+        function showTimedPopup(message, badgeText = 'For My Shreyuuu') {
+            if (popupTimeoutId) {
+                clearTimeout(popupTimeoutId);
+                popupTimeoutId = null;
+            }
+            popupBadge.textContent = badgeText;
+            popupMsg.textContent = message;
+
+            popupBar.classList.remove('animating');
+            popupBar.style.transform = 'scaleX(1)';
+            void popupBar.offsetWidth; // Force reflow for clean restart
+
+            popupEl.classList.add('show');
+            requestAnimationFrame(() => {
+                popupBar.classList.add('animating');
+            });
+
+            popupTimeoutId = setTimeout(hideTimedPopup, 5000);
+        }
+
+        function hideTimedPopup() {
+            popupEl.classList.remove('show');
+            if (popupTimeoutId) {
+                clearTimeout(popupTimeoutId);
+                popupTimeoutId = null;
+            }
+        }
+
+        popupEl.addEventListener('click', hideTimedPopup);
+
+        /* =========================================================================
+         * 2. THREE.JS SCENE SETUP
+         * ========================================================================= */
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+        const defaultCamPos = new THREE.Vector3(0, 2.8, 10.6);
+        camera.position.copy(defaultCamPos);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        container.appendChild(renderer.domElement);
+
+        const MAX_ANISOTROPY = renderer.capabilities.getMaxAnisotropy();
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.055;
+        controls.enablePan = false;
+        controls.minDistance = 2.0;
+        controls.maxDistance = 19;
+        controls.target.set(0, 0.35, 0);
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.7;
+
+        /* =========================================================================
+         * 3. HIGH-DPI TRANSPARENT ASCII TEXT SPRITE & RIBBON TEXTURE FACTORIES
+         *    (PURE TEXT ONLY — NO SOLID OPAQUE PETAL FILLS!)
+         * ========================================================================= */
+        const fontFamilyStack = '"Noto Sans", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Sans JP", "Noto Sans KR", "JetBrains Mono", monospace';
+        const textTextureCache = new Map();
+
+        /**
+         * Creates a razor-sharp transparent CanvasTexture for an individual word/phrase/ASCII token.
+         */
+        function createTextSpriteTexture(text, colorHex = '#fda4af', glowHex = '#e11d48', fontSize = 68) {
+            const key = `${text}|${colorHex}|${glowHex}|${fontSize}`;
+            if (textTextureCache.has(key)) return textTextureCache.get(key);
+
+            const scale = 2; // High-DPI supersampling
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            const fontSpec = `700 ${fontSize * scale}px ${fontFamilyStack}`;
+            ctx.font = fontSpec;
+            const metrics = ctx.measureText(text);
+            const padX = 28 * scale;
+            const padY = 22 * scale;
+            canvas.width = Math.max(128, Math.ceil(metrics.width + padX * 2));
+            canvas.height = Math.ceil(fontSize * scale * 1.4 + padY * 2);
+
+            ctx.font = fontSpec;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            // Soft romantic glow
+            ctx.shadowColor = glowHex;
+            ctx.shadowBlur = 14 * scale;
+
+            // Subtle dark halo outline for legibility when layers overlap
+            ctx.strokeStyle = 'rgba(12, 2, 10, 0.85)';
+            ctx.lineWidth = 8 * scale;
+            ctx.strokeText(text, cx, cy);
+
+            // Crisp bright text
+            ctx.fillStyle = colorHex;
+            ctx.fillText(text, cx, cy);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.encoding = THREE.sRGBEncoding;
+            texture.minFilter = THREE.LinearMipmapLinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.anisotropy = MAX_ANISOTROPY;
+            texture.generateMipmaps = true;
+            texture.needsUpdate = true;
+
+            const entry = { texture, aspect: canvas.width / canvas.height };
+            textTextureCache.set(key, entry);
+            return entry;
+        }
+
+        function createTextSprite(text, colorHex, glowHex, height = 0.24, fontSize = 68) {
+            const { texture, aspect } = createTextSpriteTexture(text, colorHex, glowHex, fontSize);
+            const mat = new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true,
+                depthWrite: false,
+                opacity: 0.96
+            });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(height * aspect, height, 1);
+            return sprite;
+        }
+
+        /**
+         * Creates a transparent 1024x1024 ASCII-text ribbon texture mapped onto curved 3D petal shells
+         * so the flower has DENSE, unmistakable curved petal contours formed purely by glowing characters.
+         */
+        function createAsciiPetalGridTexture(words, asciiChars, textColor, glowColor) {
+            const size = 1024;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Strictly transparent background — NO solid opaque petal fill!
+            ctx.clearRect(0, 0, size, size);
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = 10;
+
+            const rows = 15;
+            const rowH = size / (rows + 1);
+            let wIdx = 0;
+
+            for (let r = 0; r < rows; r++) {
+                const v = (r + 1) / (rows + 1); // 0 = base, 1 = rim
+                const y = rowH * (r + 1);
+                // Fade slightly softer at the very base and brighter at the rim
+                ctx.globalAlpha = 0.55 + Math.sin(v * Math.PI * 0.85) * 0.45;
+
+                // Row 1: Dense glowing words
+                ctx.font = `700 34px ${fontFamilyStack}`;
+                const cols = 3;
+                const offset = (r % 2) * 140;
+                for (let c = 0; c < cols; c++) {
+                    const x = (c + 0.5) * (size / cols) + (offset - 70) * 0.35;
+                    const txt = words[wIdx % words.length];
+                    wIdx++;
+                    ctx.strokeStyle = 'rgba(10, 2, 10, 0.78)';
+                    ctx.lineWidth = 6;
+                    ctx.strokeText(txt, x, y);
+                    ctx.fillStyle = textColor;
+                    ctx.fillText(txt, x, y);
+                }
+
+                // Subtle ASCII structural border/dots between rows
+                ctx.font = `700 26px "JetBrains Mono", monospace`;
+                const ch = asciiChars[r % asciiChars.length];
+                for (let k = 0; k < 10; k++) {
+                    const x = (k + 0.5) * (size / 10);
+                    ctx.fillStyle = textColor;
+                    ctx.fillText(ch, x, y + rowH * 0.46);
+                }
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.encoding = THREE.sRGBEncoding;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.anisotropy = MAX_ANISOTROPY;
+            tex.generateMipmaps = true;
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        /* Parametric invisible-carrier shell geometries (only their transparent ASCII text renders!) */
+        function createRosePetalShell(width, height, cupDepth, curlBack) {
+            const segU = 18, segV = 20;
+            const geom = new THREE.BufferGeometry();
+            const positions = [], uvs = [], indices = [];
+            for (let iv = 0; iv <= segV; iv++) {
+                const v = iv / segV;
+                const wProf = Math.pow(Math.sin(v * Math.PI * 0.88), 0.72);
+                for (let iu = 0; iu <= segU; iu++) {
+                    const u = iu / segU;
+                    const un = (u - 0.5) * 2;
+                    const x = un * (width * 0.5) * Math.max(0.18, wProf);
+                    const y = v * height;
+                    const cupZ = Math.pow(un, 2) * cupDepth * Math.sin(v * Math.PI * 0.9);
+                    const curl = Math.max(0, v - 0.5) / 0.5;
+                    const z = cupZ - Math.pow(curl, 2.2) * curlBack;
+                    positions.push(x, y - Math.pow(curl, 2.6) * curlBack * 0.3, z);
+                    uvs.push(u, v);
+                }
+            }
+            const stride = segU + 1;
+            for (let iv = 0; iv < segV; iv++) {
+                for (let iu = 0; iu < segU; iu++) {
+                    const a = iv * stride + iu, b = a + 1, c = a + stride, d = c + 1;
+                    indices.push(a, c, b, b, c, d);
+                }
+            }
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            geom.setIndex(indices);
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        function createTulipPetalShell(width, height, cupDepth) {
+            const segU = 18, segV = 22;
+            const geom = new THREE.BufferGeometry();
+            const positions = [], uvs = [], indices = [];
+            for (let iv = 0; iv <= segV; iv++) {
+                const v = iv / segV;
+                const wProf = Math.sin(Math.pow(v, 0.78) * Math.PI);
+                for (let iu = 0; iu <= segU; iu++) {
+                    const u = iu / segU;
+                    const un = (u - 0.5) * 2;
+                    const x = un * (width * 0.5) * Math.max(0.1, wProf);
+                    const y = v * height;
+                    const bulge = Math.sin(v * Math.PI * 0.88) * 0.68;
+                    const sideCup = (1 - Math.pow(un, 2)) * cupDepth * Math.sin(v * Math.PI);
+                    positions.push(x, y, bulge + sideCup * 0.52);
+                    uvs.push(u, v);
+                }
+            }
+            const stride = segU + 1;
+            for (let iv = 0; iv < segV; iv++) {
+                for (let iu = 0; iu < segU; iu++) {
+                    const a = iv * stride + iu, b = a + 1, c = a + stride, d = c + 1;
+                    indices.push(a, c, b, b, c, d);
+                }
+            }
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            geom.setIndex(indices);
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        /* =========================================================================
+         * 4. BUILD FLOWER 1: PURE 3D ASCII SORRY ROSE
+         * ========================================================================= */
+        const SORRY_WORDS = [
+            "sorryyyyyyy", "Maaf kardo", "माफ़ कर दो", "ਮਾਫ਼ ਕਰ ਦਿਓ",
+            "Lo siento", "Désolé", "ごめんね", "미안해",
+            "Scusa", "Entschuldigung", "Desculpa", "Afedersiniz",
+            "Прости", "آسف", "对不起", "sorry yaar"
+        ];
+        const ROSE_ASCII = ["@", "*", "#", "~", "sorry", "@", "*", "~"];
+
+        function buildSorryRoseASCII() {
+            const group = new THREE.Group();
+            const bloom = new THREE.Group();
+            bloom.position.y = 1.65;
+
+            // A) Layered transparent ASCII petal shells (pure floating glowing text in 3D curved rose shape!)
+            const innerTex = createAsciiPetalGridTexture(SORRY_WORDS, ROSE_ASCII, '#ffe4e6', '#fb7185');
+            const midTex   = createAsciiPetalGridTexture(SORRY_WORDS, ROSE_ASCII, '#fda4af', '#e11d48');
+            const outerTex = createAsciiPetalGridTexture(SORRY_WORDS, ROSE_ASCII, '#fb7185', '#be123c');
+
+            const makeShellMat = (tex) => new THREE.MeshBasicMaterial({
+                map: tex,
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                opacity: 0.92
+            });
+
+            const tiers = [
+                { count: 4, radius: 0.28, tilt: 0.18, w: 1.05, h: 1.38, cup: 0.42, curl: 0.30, y: 0.05, off: 0.0, mat: makeShellMat(innerTex) },
+                { count: 6, radius: 0.56, tilt: 0.44, w: 1.45, h: 1.68, cup: 0.52, curl: 0.52, y: -0.05, off: 0.35, mat: makeShellMat(midTex) },
+                { count: 8, radius: 0.88, tilt: 0.78, w: 1.82, h: 1.95, cup: 0.58, curl: 0.72, y: -0.18, off: 0.75, mat: makeShellMat(outerTex) }
+            ];
+
+            tiers.forEach(t => {
+                const geo = createRosePetalShell(t.w, t.h, t.cup, t.curl);
+                for (let i = 0; i < t.count; i++) {
+                    const pivot = new THREE.Group();
+                    pivot.rotation.y = (i / t.count) * Math.PI * 2 + t.off;
+                    pivot.position.y = t.y;
+                    const mesh = new THREE.Mesh(geo, t.mat);
+                    mesh.position.z = t.radius;
+                    mesh.rotation.x = t.tilt;
+                    pivot.add(mesh);
+                    bloom.add(pivot);
+                }
+            });
+
+            // B) Tight central spiral bud made of individual crisp 3D ASCII sprites
+            const budSteps = 44;
+            for (let i = 0; i < budSteps; i++) {
+                const t = i / budSteps;
+                const angle = i * 0.65;
+                const r = 0.08 + Math.pow(t, 0.9) * 0.62;
+                const y = 0.92 - t * 0.52;
+                const label = i % 3 === 0 ? SORRY_WORDS[i % SORRY_WORDS.length] : (i % 2 === 0 ? '@' : '*');
+                const sp = createTextSprite(label, '#fff1f2', '#f43f5e', label.length === 1 ? 0.22 : 0.20, 64);
+                sp.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                bloom.add(sp);
+            }
+
+            // C) Green ASCII sepals cradling the rose base
+            for (let s = 0; s < 6; s++) {
+                const a = (s / 6) * Math.PI * 2;
+                for (let k = 0; k < 4; k++) {
+                    const r = 0.35 + k * 0.24;
+                    const sp = createTextSprite(k % 2 === 0 ? '/' : '~', '#4ade80', '#16a34a', 0.24, 64);
+                    sp.position.set(Math.cos(a) * r, -0.18 - k * 0.08, Math.sin(a) * r);
+                    bloom.add(sp);
+                }
+            }
+
+            group.add(bloom);
+
+            // D) Pure ASCII Green Stem (`|`, `sorry`)
+            const stemCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 1.55, 0),
+                new THREE.Vector3(0.16, 0.2, 0.07),
+                new THREE.Vector3(-0.14, -1.6, -0.05),
+                new THREE.Vector3(0.05, -3.35, 0)
+            ]);
+            for (let i = 0; i < 34; i++) {
+                const pt = stemCurve.getPoint(i / 33);
+                const char = (i % 6 === 0) ? 'sorry' : '|';
+                const sp = createTextSprite(char, '#4ade80', '#15803d', char === '|' ? 0.28 : 0.19, 64);
+                sp.position.copy(pt);
+                group.add(sp);
+            }
+
+            // E) ASCII Thorns (`<` / `>`) along the stem
+            const thorns = [{ t: 0.28, dir: -1 }, { t: 0.52, dir: 1 }, { t: 0.74, dir: -1 }];
+            thorns.forEach(th => {
+                const pt = stemCurve.getPoint(th.t);
+                const sp = createTextSprite(th.dir < 0 ? '<' : '>', '#fb7185', '#9f1239', 0.26, 68);
+                sp.position.set(pt.x + th.dir * 0.24, pt.y, pt.z);
+                group.add(sp);
+            });
+
+            // F) Pure ASCII Leaves made of `/`, `\`, `*`, `~`
+            function addAsciiLeaf(anchor, dirX, tiltY) {
+                for (let row = 0; row < 5; row++) {
+                    const dist = 0.28 + row * 0.26;
+                    const spread = Math.sin((row / 4) * Math.PI) * 0.22;
+                    for (let col = -1; col <= 1; col++) {
+                        if (row === 4 && col !== 0) continue;
+                        const ch = col === 0 ? '~' : (dirX > 0 ? '/' : '\\');
+                        const sp = createTextSprite(ch, '#86efac', '#16a34a', 0.23, 64);
+                        sp.position.set(
+                            anchor.x + dirX * dist,
+                            anchor.y + tiltY * dist + col * spread,
+                            anchor.z + col * 0.08
+                        );
+                        group.add(sp);
+                    }
+                }
+            }
+            addAsciiLeaf(stemCurve.getPoint(0.45), -1, 0.22);
+            addAsciiLeaf(stemCurve.getPoint(0.66), 1, 0.18);
+
+            group.position.y = -0.05;
+            return group;
+        }
+
+        /* =========================================================================
+         * 5. BUILD FLOWER 2: PURE 3D ASCII I LOVE YOU TULIP
+         * ========================================================================= */
+        const LOVE_WORDS = [
+            "I love you", "my rasmalai", "forever yours", "always & forever",
+            "you are my home", "I choose you", "with all my heart",
+            "my peace, my joy", "you + me <3", "love you more"
+        ];
+        const TULIP_ASCII = ["♥", "<3", "♡", "*", "~", "♥", "♡"];
+
+        function buildLoveTulipASCII() {
+            const group = new THREE.Group();
+            const bloom = new THREE.Group();
+            bloom.position.y = 0.85;
+
+            // A) 6 Iconic overlapping cupped Tulip petals formed PURELY by transparent glowing text
+            const innerTex = createAsciiPetalGridTexture(LOVE_WORDS, TULIP_ASCII, '#fdf4ff', '#f472b6');
+            const outerTex = createAsciiPetalGridTexture(LOVE_WORDS, TULIP_ASCII, '#fbcfe8', '#d946ef');
+
+            const makeTulipMat = (tex) => new THREE.MeshBasicMaterial({
+                map: tex,
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                opacity: 0.94
+            });
+
+            const innerGeo = createTulipPetalShell(1.52, 3.05, 0.78);
+            const outerGeo = createTulipPetalShell(1.74, 2.95, 0.86);
+
+            for (let i = 0; i < 3; i++) {
+                // Inner 3 petals
+                const inPivot = new THREE.Group();
+                inPivot.rotation.y = (i / 3) * Math.PI * 2;
+                const inMesh = new THREE.Mesh(innerGeo, makeTulipMat(innerTex));
+                inMesh.position.z = 0.16;
+                inMesh.rotation.x = 0.06;
+                inPivot.add(inMesh);
+                bloom.add(inPivot);
+
+                // Outer 3 petals offset by 60°
+                const outPivot = new THREE.Group();
+                outPivot.rotation.y = (i / 3) * Math.PI * 2 + Math.PI / 3;
+                const outMesh = new THREE.Mesh(outerGeo, makeTulipMat(outerTex));
+                outMesh.position.z = 0.34;
+                outMesh.rotation.x = 0.12;
+                outPivot.add(outMesh);
+                bloom.add(outPivot);
+            }
+
+            // B) Glowing golden ASCII heart/stamen core inside the tulip cup
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2;
+                const sp = createTextSprite(i % 2 === 0 ? '♥' : '*', '#fef08a', '#f59e0b', 0.25, 64);
+                sp.position.set(Math.cos(a) * 0.22, 0.75 + (i % 4) * 0.22, Math.sin(a) * 0.22);
+                bloom.add(sp);
+            }
+
+            // C) Floating delicate `<3` and `I love you` accents around the rim
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2;
+                const txt = i % 2 === 0 ? '<3' : '♡';
+                const sp = createTextSprite(txt, '#fae8ff', '#e879f9', 0.26, 68);
+                sp.position.set(Math.cos(a) * 0.92, 2.75 + Math.sin(i * 2) * 0.12, Math.sin(a) * 0.92);
+                bloom.add(sp);
+            }
+
+            group.add(bloom);
+
+            // D) Sleek ASCII Green Stem
+            const stemCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0.9, 0),
+                new THREE.Vector3(-0.08, -0.8, 0.04),
+                new THREE.Vector3(0.06, -2.5, -0.04),
+                new THREE.Vector3(0, -3.45, 0)
+            ]);
+            for (let i = 0; i < 32; i++) {
+                const pt = stemCurve.getPoint(i / 31);
+                const ch = (i % 7 === 0) ? '<3' : '|';
+                const sp = createTextSprite(ch, ch === '<3' ? '#f9a8d4' : '#4ade80', ch === '<3' ? '#ec4899' : '#15803d', ch === '|' ? 0.28 : 0.22, 64);
+                sp.position.copy(pt);
+                group.add(sp);
+            }
+
+            // E) Broad Arching ASCII Tulip Leaves cradling the stem
+            function addTulipAsciiLeaf(dirX) {
+                for (let row = 0; row < 12; row++) {
+                    const t = row / 11;
+                    const y = -3.15 + t * 3.15;
+                    const x = dirX * (0.18 + Math.sin(t * Math.PI * 0.72) * 1.15);
+                    const widthCount = row < 2 || row > 9 ? 1 : 2;
+                    for (let c = 0; c < widthCount; c++) {
+                        const ch = dirX < 0 ? '(' : ')';
+                        const sp = createTextSprite(c === 0 ? ch : '|', '#86efac', '#16a34a', 0.28, 64);
+                        sp.position.set(x + (c - 0.5) * 0.16, y, Math.sin(t * Math.PI) * 0.22 * dirX);
+                        group.add(sp);
+                    }
+                }
+            }
+            addTulipAsciiLeaf(-1);
+            addTulipAsciiLeaf(1);
+
+            group.position.y = -0.1;
+            return group;
+        }
+
+        /* =========================================================================
+         * 6. FLOATING STARDUST BOKEH PARTICLES
+         * ========================================================================= */
+        const particleCount = 130;
+        const pPositions = new Float32Array(particleCount * 3);
+        const pSpeeds = [];
+        for (let i = 0; i < particleCount; i++) {
+            pPositions[i * 3] = (Math.random() - 0.5) * 18;
+            pPositions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+            pPositions[i * 3 + 2] = (Math.random() - 0.5) * 16;
+            pSpeeds.push(0.004 + Math.random() * 0.008);
+        }
+        const pGeo = new THREE.BufferGeometry();
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+        const pMat = new THREE.PointsMaterial({
+            color: 0xfda4af,
+            size: 0.11,
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const bokeh = new THREE.Points(pGeo, pMat);
+        scene.add(bokeh);
+
+        /* =========================================================================
+         * 7. INSTANTIATE FLOWERS & SMOOTH SWITCHING
+         * ========================================================================= */
+        const roseGroup = buildSorryRoseASCII();
+        const tulipGroup = buildLoveTulipASCII();
+
+        tulipGroup.scale.set(0.001, 0.001, 0.001);
+        tulipGroup.visible = false;
+
+        scene.add(roseGroup);
+        scene.add(tulipGroup);
+
+        let activeFlower = 'rose';
+        let isTransitioning = false;
+        let transitionProgress = 1;
+        let outgoingGroup = null;
+        let incomingGroup = roseGroup;
+
+        function switchFlower(target) {
+            if (target === activeFlower || isTransitioning) return;
+
+            activeFlower = target;
+            isTransitioning = true;
+            transitionProgress = 0;
+
+            outgoingGroup = target === 'tulip' ? roseGroup : tulipGroup;
+            incomingGroup = target === 'tulip' ? tulipGroup : roseGroup;
+            incomingGroup.visible = true;
+            incomingGroup.scale.set(0.001, 0.001, 0.001);
+            incomingGroup.rotation.y = -Math.PI * 0.55;
+
+            const bgGlow = document.getElementById('bg-glow');
+            const title = document.getElementById('flower-title');
+            const btnRose = document.getElementById('btn-rose');
+            const btnTulip = document.getElementById('btn-tulip');
+
+            if (target === 'rose') {
+                bgGlow.classList.remove('tulip-theme');
+                title.textContent = "The Sorry Rose";
+                btnRose.classList.add('tab-active-rose');
+                btnRose.classList.remove('text-rose-100/85', 'border-transparent');
+                btnTulip.classList.remove('tab-active-tulip');
+                btnTulip.classList.add('text-rose-100/85', 'border-transparent');
+                pMat.color.setHex(0xfda4af);
+            } else {
+                bgGlow.classList.add('tulip-theme');
+                title.textContent = "I Love You Tulip";
+                btnTulip.classList.add('tab-active-tulip');
+                btnTulip.classList.remove('text-rose-100/85', 'border-transparent');
+                btnRose.classList.remove('tab-active-rose');
+                btnRose.classList.add('text-rose-100/85', 'border-transparent');
+                pMat.color.setHex(0xf5d0fe);
+
+                // 2nd 5-second popup on switching to I Love You Tulip
+                showTimedPopup('i loveeeee youu my rasmalaiii 😘 sorrryy yaaarrrrrrrrr', 'For My Rasmalai');
+            }
+        }
+
+        /* =========================================================================
+         * 8. UI EVENT LISTENERS
+         * ========================================================================= */
+        document.getElementById('btn-rose').addEventListener('click', () => switchFlower('rose'));
+        document.getElementById('btn-tulip').addEventListener('click', () => switchFlower('tulip'));
+
+        const toggleRotateBtn = document.getElementById('toggle-rotate-btn');
+        const iconPause = document.getElementById('icon-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const rotateLabel = document.getElementById('rotate-label');
+
+        toggleRotateBtn.addEventListener('click', () => {
+            controls.autoRotate = !controls.autoRotate;
+            iconPause.classList.toggle('hidden', !controls.autoRotate);
+            iconPlay.classList.toggle('hidden', controls.autoRotate);
+            rotateLabel.textContent = controls.autoRotate ? 'Pause' : 'Play';
+        });
+
+        document.getElementById('reset-view-btn').addEventListener('click', () => {
+            camera.position.copy(defaultCamPos);
+            controls.target.set(0, 0.35, 0);
+            controls.update();
+        });
+
+        const noteModal = document.getElementById('note-modal');
+        const openNote = () => noteModal.classList.remove('modal-hidden');
+        const closeNote = () => noteModal.classList.add('modal-hidden');
+
+        document.getElementById('btn-open-note').addEventListener('click', openNote);
+        document.getElementById('btn-close-note').addEventListener('click', closeNote);
+        document.getElementById('btn-close-note-footer').addEventListener('click', closeNote);
+        noteModal.addEventListener('click', (e) => {
+            if (e.target === noteModal) closeNote();
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* =========================================================================
+         * 9. ANIMATION LOOP & INITIAL POPUP
+         * ========================================================================= */
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            if (!isTransitioning) {
+                incomingGroup.position.y = Math.sin(elapsed * 1.15) * 0.12;
+            } else {
+                transitionProgress = Math.min(1, transitionProgress + 0.025);
+                const ease = 1 - Math.pow(1 - transitionProgress, 3);
+
+                const outScale = Math.max(0.001, 1 - ease);
+                outgoingGroup.scale.set(outScale, outScale, outScale);
+                outgoingGroup.rotation.y += 0.045;
+
+                const inScale = Math.max(0.001, ease);
+                incomingGroup.scale.set(inScale, inScale, inScale);
+                incomingGroup.rotation.y = (1 - ease) * (-Math.PI * 0.55);
+
+                if (transitionProgress >= 1) {
+                    outgoingGroup.visible = false;
+                    outgoingGroup.rotation.y = 0;
+                    incomingGroup.rotation.y = 0;
+                    isTransitioning = false;
+                }
+            }
+
+            const posAttr = pGeo.attributes.position;
+            for (let i = 0; i < particleCount; i++) {
+                let y = posAttr.getY(i) + pSpeeds[i];
+                if (y > 7) y = -7;
+                posAttr.setY(i, y);
+            }
+            posAttr.needsUpdate = true;
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            animate();
+            // 1st 5-second popup on page load
+            showTimedPopup('sorrrryyy shreyuuuu really sorry in different languages 😭', 'For My Shreyuuu');
+        };
+    </script>
+</body>
+</html>
